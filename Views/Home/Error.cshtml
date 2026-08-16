@@ -1,0 +1,51 @@
+﻿@model EmployeeManagementAdvance.Models.ErrorViewModel
+
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="container mt-5">
+
+    <div class="card shadow">
+
+        <div class="card-body text-center p-5">
+
+            <i class="bi bi-exclamation-triangle-fill text-danger"
+               style="font-size: 60px;">
+            </i>
+
+            <h1 class="text-danger mt-3">
+                Something went wrong
+            </h1>
+
+            <p class="lead">
+                An unexpected error occurred while processing
+                your request.
+            </p>
+
+            @if (Model.ShowRequestId)
+            {
+                <p class="text-muted">
+
+                    Request ID:
+
+                    <code>
+                        @Model.RequestId
+                    </code>
+
+                </p>
+            }
+
+            <a asp-controller="Employee"
+               asp-action="Index"
+               class="btn btn-primary">
+
+                Back to Employees
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>

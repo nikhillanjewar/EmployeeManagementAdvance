@@ -1,0 +1,472 @@
+﻿@{
+    ViewData["Title"] = "Employees";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h2>
+                <i class="bi bi-people"></i>
+                Employee Management
+            </h2>
+
+            <p class="text-muted">
+                Manage employees using AJAX
+            </p>
+        </div>
+
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Create"
+               class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i>
+                Add Employee
+            </a>
+        }
+
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    <div id="message"></div>
+
+    <div class="card shadow-sm">
+
+        <div class="card-header">
+
+            <div class="row g-2">
+
+                <div class="col-md-6">
+
+                    <input type="text"
+                           id="searchBox"
+                           class="form-control"
+                           placeholder="Search employee, email, phone or department..." />
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <select id="pageSize"
+                            class="form-select">
+
+                        <option value="5">5 per page</option>
+                        <option value="10">10 per page</option>
+                        <option value="20">20 per page</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+
+                        <tr>
+
+                            <th>Photo</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Department</th>
+                            <th>Salary</th>
+
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <th>Action</th>
+                            }
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="employeeTable">
+
+                        <tr>
+                            <td colspan="7"
+                                class="text-center">
+                                Loading...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <div id="recordInfo"
+                     class="text-muted">
+                </div>
+
+                <nav>
+                    <ul id="pagination"
+                        class="pagination mb-0">
+                    </ul>
+                </nav>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<form id="deleteForm">
+    @Html.AntiForgeryToken()
+</form>
+
+@section Scripts {
+
+    <script>
+
+        let currentPage = 1;
+
+        let searchTimer;
+
+        function loadEmployees(page = 1) {
+
+            currentPage = page;
+
+            const search =
+                $('#searchBox').val();
+
+            const pageSize =
+                $('#pageSize').val();
+
+            $.ajax({
+
+                url: '@Url.Action("Search", "Employee")',
+
+                type: 'GET',
+
+                data: {
+                    search: search,
+                    page: page,
+                    pageSize: pageSize
+                },
+
+                success: function(response) {
+
+                    if (!response.success) {
+                        showMessage(
+                            'Unable to load employees.',
+                            'danger');
+
+                        return;
+                    }
+
+                    renderEmployees(response);
+
+                    renderPagination(response);
+
+                },
+
+                error: function() {
+
+                    showMessage(
+                        'An error occurred while loading employees.',
+                        'danger');
+
+                }
+
+            });
+        }
+
+
+        function renderEmployees(response) {
+
+            const table =
+                $('#employeeTable');
+
+            table.empty();
+
+            if (response.data.length === 0) {
+
+                table.append(`
+                        <tr>
+                            <td colspan="7"
+                                class="text-center text-muted">
+                                No employees found.
+                            </td>
+                        </tr>
+                    `);
+
+                $('#recordInfo').text('');
+
+                return;
+            }
+
+            response.data.forEach(function(employee) {
+
+                let photo = '';
+
+                if (employee.profilePhoto) {
+
+                    photo = `
+                            <img src="/uploads/employees/${employee.profilePhoto}"
+                                 class="employee-photo"
+                                 alt="Employee Photo" />
+                        `;
+
+                } else {
+
+                    photo = `
+                            <div class="employee-photo-placeholder">
+                                <i class="bi bi-person"></i>
+                            </div>
+                        `;
+                }
+
+                let action = '';
+
+                @if (User.IsInRole("Admin"))
+                    {
+                        <text>
+
+                                action = `
+                                <button type="button"
+                        class="btn btn-sm btn-danger"
+                        onclick="deleteEmployee(${employee.id})">
+                                        Delete
+                                </button>
+                                `;
+
+                        </text>
+                }
+
+                    table.append(`
+
+                        <tr>
+
+                            <td>
+                                ${photo}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    ${employee.fullName}
+                                </strong>
+                            </td>
+
+                            <td>
+                                ${employee.email}
+                            </td>
+
+                            <td>
+                                ${employee.phone}
+                            </td>
+
+                            <td>
+                                <span class="badge bg-info text-dark">
+                                    ${employee.department}
+                                </span>
+                            </td>
+
+                            <td>
+                                ₹${Number(employee.salary)
+                            .toLocaleString('en-IN',
+                                {
+                                    minimumFractionDigits: 2
+                                })}
+                            </td>
+
+                            @if (User.IsInRole("Admin"))
+                            {
+                                    <text>
+                                        <td>
+                                                ${action}
+                                        </td>
+                                    </text>
+                            }
+
+                        </tr>
+
+                    `);
+
+            });
+
+            const start =
+                ((response.page - 1)
+                    * response.pageSize) + 1;
+
+            const end =
+                Math.min(
+                    response.page *
+                    response.pageSize,
+                    response.totalRecords);
+
+            $('#recordInfo').text(
+                `Showing ${start}-${end} of ${response.totalRecords} employees`
+            );
+        }
+
+
+        function renderPagination(response) {
+
+            const pagination =
+                $('#pagination');
+
+            pagination.empty();
+
+            if (response.totalPages <= 1) {
+                return;
+            }
+
+            for (
+                let i = 1;
+                i <= response.totalPages;
+                i++
+            ) {
+
+                const active =
+                    i === response.page
+                        ? 'active'
+                        : '';
+
+                pagination.append(`
+
+                        <li class="page-item ${active}">
+
+                            <a href="#"
+                               class="page-link"
+                               onclick="loadEmployees(${i}); return false;">
+
+                                ${i}
+
+                            </a>
+
+                        </li>
+
+                    `);
+            }
+        }
+
+
+        function deleteEmployee(id) {
+
+            if (!confirm(
+                'Are you sure you want to delete this employee?'
+            )) {
+                return;
+            }
+
+            const token =
+                $('#deleteForm input[name="__RequestVerificationToken"]')
+                    .val();
+
+            $.ajax({
+
+                url: '@Url.Action("Delete", "Employee")',
+
+                type: 'POST',
+
+                data: {
+                    id: id,
+                    __RequestVerificationToken: token
+                },
+
+                success: function(response) {
+
+                    if (response.success) {
+
+                        showMessage(
+                            response.message,
+                            'success');
+
+                        loadEmployees(currentPage);
+
+                    } else {
+
+                        showMessage(
+                            response.message,
+                            'danger');
+                    }
+
+                },
+
+                error: function() {
+
+                    showMessage(
+                        'Unable to delete employee.',
+                        'danger');
+
+                }
+
+            });
+        }
+
+
+        function showMessage(message, type) {
+
+            $('#message').html(`
+
+                    <div class="alert alert-${type}
+                                alert-dismissible fade show">
+
+                        ${message}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert">
+                        </button>
+
+                    </div>
+
+                `);
+
+        }
+
+
+        $('#searchBox').on(
+            'keyup',
+            function() {
+
+                clearTimeout(searchTimer);
+
+                searchTimer =
+                    setTimeout(
+                        function() {
+                            loadEmployees(1);
+                        },
+                        400);
+            });
+
+
+        $('#pageSize').on(
+            'change',
+            function() {
+
+                loadEmployees(1);
+
+            });
+
+
+        $(document).ready(
+            function() {
+
+                loadEmployees(1);
+
+            });
+
+    </script>
+
+}
